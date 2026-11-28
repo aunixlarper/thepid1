@@ -231,6 +231,21 @@ local function early_mount()
     os.execute("/bin/mount -a >/dev/null 2>&1")
 end
 
+local function start_udev()
+    ffi.C.mount("cgroup2", "/sys/fs/cgroup", "cgroup2", MS_NOSUID + MS_NOEXEC + MS_NODEV, nil)
+
+    if is_executable("/usr/bin/udevd") then
+        log("Iniciando udevd integrado...")
+        spawn_process("/usr/bin/udevd", {}, true)
+        ffi.C.usleep(200000)
+        os.execute("/usr/bin/udevadm trigger --action=add --type=subsystems >/dev/null 2>&1")
+        os.execute("/usr/bin/udevadm trigger --action=add --type=devices >/dev/null 2>&1")
+        os.execute("/usr/bin/udevadm settle >/dev/null 2>&1")
+    else
+        log("Aviso: /usr/bin/udevd no encontrado.")
+    end
+end
+
 local function setup_control_fifo()
     ffi.C.unlink(CTL_FIFO)
     ffi.C.mkfifo(CTL_FIFO, 384) -- 0600
