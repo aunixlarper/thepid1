@@ -1,3 +1,3 @@
 #!/bin/sh
 
-/usr/bin/hostname marco-inspiron5570
+/usr/bin/hostname inserthostname
