@@ -17,15 +17,6 @@ ffi.cdef[[
     typedef unsigned int uid_t;
     typedef long time_t;
 
-    struct dirent {
-        unsigned long  d_ino;
-        long           d_off;
-        unsigned short d_reclen;
-        unsigned char  d_type;
-        char           d_name[256];
-    };
-    typedef struct __dirstream DIR;
-
     int mount(const char *source, const char *target, const char *filesystemtype, unsigned long mountflags, const void *data);
     pid_t fork(void);
     int execve(const char *pathname, char *const argv[], char *const envp[]);
@@ -44,10 +35,6 @@ ffi.cdef[[
     int access(const char *pathname, int mode);
     unsigned int usleep(unsigned int usec);
     time_t time(time_t *tloc);
-
-    DIR *opendir(const char *name);
-    struct dirent *readdir(DIR *dirp);
-    int closedir(DIR *dirp);
 ]]
 
 local MS_NOSUID  = 2
@@ -80,7 +67,7 @@ local function log(msg)
 end
 
 if ffi.C.getpid() ~= 1 then
-    io.stderr:write("Error: pid1.lua must be executed as PID 1. Try to manage it with pid.\n")
+    io.stderr:write("Error: pid1.lua must be executed as PID 1. Try to manage it with pid1.\n")
     os.exit(1)
 end
 
@@ -105,26 +92,9 @@ local function is_executable(path)
     return ffi.C.access(path, X_OK) == 0
 end
 
-local function list_dir_sorted(dir_path)
-    local entries = {}
-    local dir = ffi.C.opendir(dir_path)
-    if dir == nil then return entries end
-    while true do
-        local ent = ffi.C.readdir(dir)
-        if ent == nil then break end
-        local name = ffi.string(ent.d_name)
-        if name ~= "." and name ~= ".." then
-            table.insert(entries, name)
-        end
-    end
-    ffi.C.closedir(dir)
-    table.sort(entries)
-    return entries
-end
-
 local function spawn_process(path, args, is_daemon)
     if not is_executable(path) then
-        log("Warning: This directory does not exist -> " .. path)
+        log("Warning: Binary not found or not executable -> " .. path)
         return -1
     end
 
@@ -175,32 +145,49 @@ end
 
 _G.thepid1.stop_all_daemons = stop_all_daemons
 
-local function scan_and_run_scripts(scripts_dir)
-    local folders = list_dir_sorted(scripts_dir)
+local function parse_and_run_conf(conf_path)
+    local f = io.open(conf_path, "r")
+    if not f then
+        log("Warning: Config file not found -> " .. conf_path)
+        return 0
+    end
+
     local launched_count = 0
+    for line in f:lines() do
+        local clean = line:gsub("#.*$", ""):match("^%s*(.-)%s*$")
+        if clean ~= "" then
+            local cmd_part, runtype = clean:match("^(.-)%s%s%s%s%s%s%s+(%S+)$")
 
-    for _, folder in ipairs(folders) do
-        local base = scripts_dir .. "/" .. folder
-        local exec_file = base .. "/exec"
-        local daemon_file = base .. "/daemon"
+            if cmd_part and runtype then
+                local tokens = split_words(cmd_part)
+                local bin = tokens[1]
+                local args = {}
+                for i = 2, #tokens do
+                    table.insert(args, tokens[i])
+                end
 
-        if is_executable(exec_file) then
-            log("Executing oneshot (exec): " .. exec_file)
-            spawn_process(exec_file, {}, false)
-            launched_count = launched_count + 1
-        end
-
-        if is_executable(daemon_file) then
-            log("Running process (daemon): " .. daemon_file)
-            spawn_process(daemon_file, {}, true)
-            launched_count = launched_count + 1
+                if runtype == "daemon" then
+                    log("Config daemon: " .. bin)
+                    spawn_process(bin, args, true)
+                    launched_count = launched_count + 1
+                elseif runtype == "exec" then
+                    log("Config exec: " .. bin)
+                    spawn_process(bin, args, false)
+                    launched_count = launched_count + 1
+                else
+                    log("Warning: Invalid runtype '" .. runtype .. "' for " .. bin)
+                end
+            else
+                log("Warning: Malformed line (must separate command and runtype with 7+ spaces): " .. clean)
+            end
         end
     end
 
+    f:close()
     return launched_count
 end
 
-_G.thepid1.scan_and_run_scripts = scan_and_run_scripts
+_G.thepid1.parse_and_run_conf = parse_and_run_conf
 
 local function switch_runlevel(rl)
     rl = tonumber(rl)
@@ -221,11 +208,16 @@ end
 _G.thepid1.switch_runlevel = switch_runlevel
 
 local function early_mount()
-    log("Mounting /proc, /sys, /dev and /run...")
+    log("Mounting /proc, /sys, /dev, /dev/pts, /dev/shm, /run and /tmp...")
     ffi.C.mount("proc", "/proc", "proc", MS_NOSUID + MS_NOEXEC + MS_NODEV, nil)
     ffi.C.mount("sysfs", "/sys", "sysfs", MS_NOSUID + MS_NOEXEC + MS_NODEV, nil)
     ffi.C.mount("devtmpfs", "/dev", "devtmpfs", MS_NOSUID, "mode=0755")
+
+    os.execute("/bin/mkdir -p /dev/pts /dev/shm /tmp")
+    ffi.C.mount("devpts", "/dev/pts", "devpts", MS_NOSUID + MS_NOEXEC, "gid=5,mode=620")
+    ffi.C.mount("tmpfs", "/dev/shm", "tmpfs", MS_NOSUID + MS_NODEV, "mode=1777")
     ffi.C.mount("tmpfs", "/run", "tmpfs", MS_NOSUID + MS_NODEV, "mode=0755")
+    ffi.C.mount("tmpfs", "/tmp", "tmpfs", MS_NOSUID + MS_NODEV, "mode=1777")
 
     ffi.C.mount(nil, "/", nil, MS_REMOUNT, nil)
     os.execute("/bin/mount -a >/dev/null 2>&1")
@@ -235,14 +227,14 @@ local function start_udev()
     ffi.C.mount("cgroup2", "/sys/fs/cgroup", "cgroup2", MS_NOSUID + MS_NOEXEC + MS_NODEV, nil)
 
     if is_executable("/usr/bin/udevd") then
-        log("Iniciando udevd integrado...")
+        log("Starting integrated udevd...")
         spawn_process("/usr/bin/udevd", {}, true)
         ffi.C.usleep(200000)
         os.execute("/usr/bin/udevadm trigger --action=add --type=subsystems >/dev/null 2>&1")
         os.execute("/usr/bin/udevadm trigger --action=add --type=devices >/dev/null 2>&1")
         os.execute("/usr/bin/udevadm settle >/dev/null 2>&1")
     else
-        log("Aviso: /usr/bin/udevd no encontrado.")
+        log("Warning: /usr/bin/udevd not found.")
     end
 end
 
@@ -267,13 +259,13 @@ local function process_cli_commands()
                 local bin = tokens[2]
                 local args = {}
                 for i = 3, #tokens do table.insert(args, tokens[i]) end
-                log("CLI -> Lanzando daemon supervisado: " .. bin)
+                log("CLI -> Starting supervised daemon: " .. bin)
                 spawn_process(bin, args, true)
             elseif cmd == "EXEC" and tokens[2] then
                 local bin = tokens[2]
                 local args = {}
                 for i = 3, #tokens do table.insert(args, tokens[i]) end
-                log("CLI -> Lanzando oneshot exec: " .. bin)
+                log("CLI -> Starting oneshot exec: " .. bin)
                 spawn_process(bin, args, false)
             end
         end
@@ -282,6 +274,7 @@ end
 
 -- === BOOT ===
 early_mount()
+start_udev()
 setup_control_fifo()
 
 local initial_rl = 2
@@ -324,4 +317,4 @@ while true do
 
     pcall(process_cli_commands)
     ffi.C.usleep(50000)
-end
+    end

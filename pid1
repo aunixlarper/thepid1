@@ -2,57 +2,126 @@
 -- /usr/bin/pid1 - CLI client for thepid1.
 local ffi = require("ffi")
 ffi.cdef[[
-unsigned int geteuid(void);
+    unsigned int geteuid(void);
 ]]
-local CTL_FIFO = "/run/thepid1.ctl"
+
+local CTL_FIFO  = "/run/thepid1.ctl"
+local CONF_FILE = "/etc/p1ctrl.conf"
+
 local function usage()
-io.stderr:write([[
-Use:sudo pid1 [OPTIONS]
+    io.stderr:write([[
+Use: sudo pid1 [OPTIONS]
 OPTIONS:
---runlevel <0|1|2|3>           Changes the current system to a runlevel without reboot.
---run --daemon  [...] Executes and supervise an daemon (reinitiate if fails every 1s)
---run --exec  [...]   Executes an oneshot process.
+  --runlevel <0|1|2|3>                   Changes the current system runlevel without reboot.
+  --run --daemon <bin> [args...]         Executes and supervises a daemon in real time.
+  --run --exec <bin> [args...]           Executes a oneshot process in real time.
+  --add --daemon|--exec <bin> [args...]  Adds an entry to /etc/p1ctrl.conf (and runs it).
+  --remove <bin>                         Removes entries matching <bin> from /etc/p1ctrl.conf.
 ]])
-os.exit(1)
+    os.exit(1)
 end
+
 if ffi.C.geteuid() ~= 0 then
-io.stderr:write("Error: 'pid1' requires root perms (use sudo).\n")
-os.exit(1)
+    io.stderr:write("Error: 'pid1' requires root perms (use sudo).\n")
+    os.exit(1)
 end
+
 if #arg < 2 then
-usage()
+    usage()
 end
-local payload = nil
+
+local function send_fifo(payload)
+    local f, err = io.open(CTL_FIFO, "w")
+    if not f then
+        io.stderr:write("Error: Cannot connect to /sbin/thepid1 because of: " .. CTL_FIFO .. " (" .. tostring(err) .. ")\n")
+        os.exit(1)
+    end
+    f:write(payload)
+    f:flush()
+    f:close()
+end
+
 if arg[1] == "--runlevel" then
-local rl = tonumber(arg[2])
-if not rl or rl < 0 or rl > 3 then
-io.stderr:write("Error: Invalid runlevel. Values are: 0, 1, 2, 3.\n")
-os.exit(1)
-end
-payload = "RUNLEVEL " .. rl .. "\n"
+    local rl = tonumber(arg[2])
+    if not rl or rl < 0 or rl > 3 then
+        io.stderr:write("Error: Invalid runlevel. Values are: 0, 1, 2, 3.\n")
+        os.exit(1)
+    end
+    send_fifo("RUNLEVEL " .. rl .. "\n")
+
 elseif arg[1] == "--run" then
-if #arg < 3 then usage() end
-local mode = arg[2]
-local target = arg[3]
-local extra = ""
-for i = 4, #arg do
-extra = extra .. " " .. arg[i]
-end
-if mode == "--daemon" then
-payload = "DAEMON " .. target .. extra .. "\n"
-elseif mode == "--exec" then
-payload = "EXEC " .. target .. extra .. "\n"
+    if #arg < 3 then usage() end
+    local mode = arg[2]
+    local target = arg[3]
+    local extra = ""
+    for i = 4, #arg do
+        extra = extra .. " " .. arg[i]
+    end
+
+    if mode == "--daemon" then
+        send_fifo("DAEMON " .. target .. extra .. "\n")
+    elseif mode == "--exec" then
+        send_fifo("EXEC " .. target .. extra .. "\n")
+    else
+        usage()
+    end
+
+elseif arg[1] == "--add" then
+    if #arg < 3 then usage() end
+    local mode = arg[2]
+    local runtype = nil
+    if mode == "--daemon" then
+        runtype = "daemon"
+    elseif mode == "--exec" then
+        runtype = "exec"
+    else
+        usage()
+    end
+
+    local cmd_parts = { arg[3] }
+    for i = 4, #arg do
+        table.insert(cmd_parts, arg[i])
+    end
+    local full_cmd = table.concat(cmd_parts, " ")
+
+    local f, err = io.open(CONF_FILE, "a")
+    if not f then
+        io.stderr:write("Error: Cannot open " .. CONF_FILE .. " (" .. tostring(err) .. ")\n")
+        os.exit(1)
+    end
+    f:write(full_cmd .. "       " .. runtype .. "\n")
+    f:close()
+    print("[pid1] Added to " .. CONF_FILE .. ": " .. full_cmd .. " (" .. runtype .. ")")
+
+    send_fifo(runtype:upper() .. " " .. full_cmd .. "\n")
+
+elseif arg[1] == "--remove" then
+    local target = arg[2]
+    local f = io.open(CONF_FILE, "r")
+    if not f then
+        io.stderr:write("Error: " .. CONF_FILE .. " not found.\n")
+        os.exit(1)
+    end
+
+    local kept = {}
+    local removed = 0
+    for line in f:lines() do
+        local first_word = line:match("^%s*(%S+)")
+        if first_word == target then
+            removed = removed + 1
+        else
+            table.insert(kept, line)
+        end
+    end
+    f:close()
+
+    local out = io.open(CONF_FILE, "w")
+    for _, line in ipairs(kept) do
+        out:write(line .. "\n")
+    end
+    out:close()
+    print("[pid1] Removed " .. removed .. " entry(s) for '" .. target .. "' from " .. CONF_FILE)
+
 else
-usage()
+    usage()
 end
-else
-usage()
-end
-local f, err = io.open(CTL_FIFO, "w")
-if not f then
-io.stderr:write("Error: Impossible to connect with /sbin/thepid1 beacuse of: " .. CTL_FIFO .. " (" .. tostring(err) .. ")\n")
-os.exit(1)
-end
-f:write(payload)
-f:flush()
-f:close()
