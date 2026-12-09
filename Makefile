@@ -13,3 +13,13 @@ install:
 	chmod 644 $(DESTDIR)/etc/p1ctrl.conf
 
 	ln -sf /etc/thepid1/pid1.lua $(DESTDIR)$(PREFIX)/bin/thepid1
+
+install-sysvcompat:
+	install -d $(DESTDIR)/etc/thepid1
+	install -d $(DESTDIR)$(PREFIX)/bin
+	install -m 755 thepid1/sysv-power $(DESTDIR)/etc/thepid1/sysv-power
+	ln -sf /etc/thepid1/sysv-power $(DESTDIR)$(PREFIX)/bin/poweroff
+	ln -sf /etc/thepid1/sysv-power $(DESTDIR)$(PREFIX)/bin/halt
+	ln -sf /etc/thepid1/sysv-power $(DESTDIR)$(PREFIX)/bin/reboot
+	ln -sf /etc/thepid1/pid1.lua $(DESTDIR)$(PREFIX)/bin/init
+
