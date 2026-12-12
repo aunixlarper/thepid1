@@ -12,8 +12,37 @@
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview35"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="2.3486842"
+     inkscape:cx="246.73389"
+     inkscape:cy="94.946779"
+     inkscape:window-width="1920"
+     inkscape:window-height="1016"
+     inkscape:window-x="0"
+     inkscape:window-y="38"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg35" />
   <defs
      id="defs1">
+    <style
+       id="style1">
+      .top   { fill: #f3f4f6; }
+      .front { fill: #9ca3af; }
+      .side  { fill: #4b5563; }
+      .dark  { fill: #1f2937; }
+      .label-d3 { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #1f2937; }
+      .label-d2 { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #4b5563; }
+      .label-d1 { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #9ca3af; }
+      .label-fg { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #f3f4f6; }
+    </style>
   </defs>
   <!-- Monograma 3D isométrico 'tsm' (geometría limpia sin solapes) -->
   <path
@@ -94,8 +123,8 @@
   <path
      id="polygon16"
      class="front"
-     style="fill:#9ca3af;stroke-width:0.9"
-     d="m 196.08223,64.8 h 57.6 v 14.4 h -57.6 z" />
+     style="fill:#9ca3af;stroke-width:0.883212"
+     d="m 198.21108,64.8 h 55.47115 v 14.4 h -55.47115 z" />
   <path
      id="polygon17"
      class="side"
@@ -109,8 +138,8 @@
   <path
      id="polygon19"
      class="side"
-     style="fill:#4b5563;stroke-width:0.9"
-     d="m 212.28223,37.8 10.8,-9 v 41.4 l -10.8,9 z" />
+     style="fill:#4b5563;stroke-width:0.722915"
+     d="m 212.28223,34.606722 10.8,-5.806722 v 26.710924 l -10.8,5.806723 z" />
   <path
      id="polygon20"
      class="top"
@@ -205,7 +234,7 @@
      style="fill:#9ca3af"
      d="m 112.45169,25.331653 h 16.17928 v 47.686275 h -16.17928 z" />
 </svg>
-<img width="600" height="277" alt="tsm" src="https://github.com/user-attachments/assets/b11bf03b-1700-49fc-b09f-f94279bf2442" />
+<img width="700" height="377" alt="tsm" src="https://github.com/user-attachments/assets/e192720a-5102-4f36-a13e-315303a8d8b9" />
 
 
 <p align="center">
