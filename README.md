@@ -13,17 +13,6 @@
    xmlns:svg="http://www.w3.org/2000/svg">
   <defs
      id="defs1">
-    <style
-       id="style1">
-      .top   { fill: #f3f4f6; }
-      .front { fill: #9ca3af; }
-      .side  { fill: #4b5563; }
-      .dark  { fill: #1f2937; }
-      .label-d3 { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #1f2937; }
-      .label-d2 { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #4b5563; }
-      .label-d1 { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #9ca3af; }
-      .label-fg { font-family: monospace; font-weight: 900; font-size: 44px; letter-spacing: 3px; fill: #f3f4f6; }
-    </style>
   </defs>
   <!-- Monograma 3D isométrico 'tsm' (geometría limpia sin solapes) -->
   <path
