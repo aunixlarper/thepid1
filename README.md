@@ -204,7 +204,7 @@
      style="fill:#9ca3af"
      d="m 112.45169,25.331653 h 16.17928 v 47.686275 h -16.17928 z" />
 </svg>
-<img width="500" height="177" alt="tsm" src="https://github.com/user-attachments/assets/b11bf03b-1700-49fc-b09f-f94279bf2442" />
+<img width="600" height="277" alt="tsm" src="https://github.com/user-attachments/assets/b11bf03b-1700-49fc-b09f-f94279bf2442" />
 
 
 <p align="center">
@@ -215,4 +215,4 @@
 
 ## About `theservicemanager`
 
-**thepid1** is a lightweight, LuaJIT-powered `service manager` for SysVinit built for classic BSD experience..
+**theservicemanager** is a lightweight, LuaJIT-powered `service manager` for SysVinit built for classic BSD experience..
