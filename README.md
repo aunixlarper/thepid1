@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <em>"Will never gonna give you up, never gonna let you down and never gonna provoke a kernel panic and curse you."</em>
+  <em>"BSD on Linux."</em>
 </p>
 
 ---
 
-## About `thepid1`
+## About `theservicemanager`
 
-**thepid1** is a lightweight, LuaJIT-powered `init` system (PID 1) built for classic Unix filesystem layouts (`/` unified root + separate `/boot` partition).
+**thepid1** is a lightweight, LuaJIT-powered `service manager` for SysVinit built for classic BSD experience..
