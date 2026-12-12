@@ -9,4 +9,4 @@
 
 ## About `theservicemanager`
 
-**theservicemanager** is a lightweight, LuaJIT-powered `service manager` for SysVinit built for classic BSD experience..
+**theservicemanager** is a lightweight, LuaJIT-powered `service manager` for SysVinit built for classic BSD experience system management.
