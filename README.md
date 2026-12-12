@@ -1,3 +1,4 @@
+<p align="center">
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg
    viewBox="0 0 500.1875 177.3094"
