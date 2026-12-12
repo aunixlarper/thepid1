@@ -1,6 +1,0 @@
-thepid1.log("Executing Runlevel 0 (Poweroff)...")
-thepid1.stop_all_daemons()
-thepid1.ffi.C.sync()
-os.execute([[/bin/umount -a -r >/dev/null 2>&1; sleep 1; clear; echo "It is now safe to power off your system"; sleep 1; /sbin/poweroff -f]])
-thepid1.ffi.C.sync()
-thepid1.ffi.C.reboot(thepid1.REBOOT_MAGIC1, thepid1.REBOOT_MAGIC2, thepid1.CMD_POWEROFF, nil)
