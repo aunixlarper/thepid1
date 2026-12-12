@@ -1,5 +1,6 @@
 <p align="center">
-<img width="1563" height="554" alt="theservicemanager" src="https://github.com/user-attachments/assets/e7a4cd7c-8ecc-4270-acfb-5c2f5273ab49" />
+<img width="1563" height="554" alt="logotsm" src="https://github.com/user-attachments/assets/b0dbae34-d210-4303-a5fa-f17ab700099f" />
+
 
 <p align="center">
   <em>"BSD on Linux."</em>
